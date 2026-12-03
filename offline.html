@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cadangan Simulasi Offline (1 Perangkat) — Kelurahan Suka Maju</title>
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <div class="offline-banner">
+    <span class="status-dot"></span>
+    <span><strong>MODE SIMULASI OFFLINE (CADANGAN PRESENTASI)</strong> &mdash; Seluruh alur loket, isolasi 2 pengunjung, backup, migrasi A &rarr; CSV &rarr; B, dan hapus vendor lama disimulasikan lokal dalam <strong>SATU PERANGKAT</strong>.</span>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-emblem">KSM</div>
+        <div>
+          <h1 class="brand-title">Kelurahan Suka Maju (Simulasi Offline)</h1>
+          <p class="brand-sub">CADANGAN 1 PERANGKAT &middot; PENYIMPANAN LOKAL BROWSER</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="segmented-control">
+          <a href="./index.html" class="nav-pill">Versi Online</a>
+          <span class="nav-pill active">Offline</span>
+        </div>
+        <button type="button" class="theme-toggle-btn" id="oaThemeToggle">Light</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:18px;">
+      <div class="offline-switcher" role="tablist">
+        <button type="button" class="btn btn-primary btn-sm" id="tabAdmin">Admin (Laptop)</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="tabVisitor1">Warga 1 (HP 1)</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="tabVisitor2">Warga 2 (HP 2)</button>
+      </div>
+      <span class="badge badge-neutral"><span class="status-dot dot-warn"></span>Simulasi Lokal 1 Perangkat</span>
+    </div>
+
+    <div id="globalMsg" class="msg-box hidden"></div>
+
+    <!-- PANEL WARGA OFFLINE -->
+    <section id="offlineVisitorView" class="visitor-container hidden">
+      <div id="ovBanner" class="status-banner"></div>
+
+      <div class="card hidden" id="ovShutdownCard" style="text-align:center; padding:30px 20px;">
+        <p class="eyebrow" style="color:var(--danger-text);">SESI BERAKHIR</p>
+        <h2 class="hero-statement" style="font-size:1.3rem;">Layanan Demonstrasi Telah Dihentikan</h2>
+        <p class="card-desc">Admin telah menghentikan seluruh akses pengunjung pascademo.</p>
+      </div>
+
+      <div class="card" id="ovSubmitCard">
+        <p class="eyebrow">LOKET PENGAJUAN OFFLINE</p>
+        <h2 class="card-title" id="ovActorHeading">Ajukan Surat Simulasi</h2>
+        <p class="card-desc" style="margin-bottom:14px;">Akun simulasi terpisah per warga. Nomor surat Warga 1 tidak dapat dibuka dari Warga 2.</p>
+        <div class="privacy-note">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span><strong>Data fiktif saja:</strong> Jangan masukkan NIK, nama asli, atau alamat nyata.</span>
+        </div>
+        <form id="ovSubmitForm">
+          <div class="form-group">
+            <label class="form-label" for="ovLetterType">Pilih Jenis Surat Fiktif</label>
+            <select id="ovLetterType" class="form-control"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="ovNote">Catatan Simulasi (Opsional)</label>
+            <input id="ovNote" type="text" class="form-control" maxlength="160" placeholder="Contoh: Simulasi antrean warga fiktif">
+          </div>
+          <button type="submit" id="ovSubmitBtn" class="btn btn-primary btn-block">Kirim Pengajuan Surat</button>
+          <p id="ovDisabledHint" class="hidden" style="margin:10px 0 0; font-size:0.83rem; color:var(--warn-text);"></p>
+        </form>
+        <div id="ovReceipt" class="receipt-box hidden"></div>
+      </div>
+
+      <div class="card" id="ovCheckCard">
+        <div class="card-header" style="margin-bottom:12px;">
+          <div>
+            <p class="eyebrow">RIWAYAT PRIBADI</p>
+            <h2 class="card-title">Surat Milik Akun Ini</h2>
+          </div>
+          <button type="button" id="ovRecheckBtn" class="btn btn-outline btn-sm">Cek Ulang</button>
+        </div>
+        <div class="search-row">
+          <input id="ovSearchInput" type="text" class="form-control mono" placeholder="Filter nomor surat (mis. KSM-2026-0001)">
+          <button type="button" id="ovShowAllBtn" class="btn btn-outline btn-sm">Semua</button>
+        </div>
+        <div id="ovList"></div>
+      </div>
+    </section>
+
+    <!-- PANEL ADMIN OFFLINE -->
+    <section id="offlineAdminView">
+      <div class="kpi-grid" id="oaKpiGrid"></div>
+
+      <div class="admin-subnav" role="tablist">
+        <button type="button" class="admin-tab active" id="oaTabOps">Loket &amp; Data</button>
+        <button type="button" class="admin-tab" id="oaTabBackup">Backup Data</button>
+        <button type="button" class="admin-tab" id="oaTabMig">Migrasi A &rarr; B</button>
+        <button type="button" class="admin-tab" id="oaTabReset">Penghentian &amp; Reset</button>
+      </div>
+
+      <!-- Pane 1: Loket & Data -->
+      <div id="oaPaneOps">
+        <div class="card">
+          <div class="card-header" style="margin-bottom:0; align-items:center;">
+            <div>
+              <p class="eyebrow">KENDALI LOKET</p>
+              <h2 class="card-title">Penerimaan Pengajuan</h2>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary btn-sm" id="oaOpenBtn">Buka Pengajuan Baru</button>
+              <button type="button" class="btn btn-outline btn-sm" id="oaPauseBtn">Tutup Pengajuan Baru</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header" style="margin-bottom:12px;">
+              <div>
+                <p class="eyebrow">VENDOR LAMA</p>
+                <h3 class="card-title">Sistem Vendor A</h3>
+              </div>
+              <div class="btn-row">
+                <span class="badge badge-vendor-a tabular" id="oaCountA">0 surat</span>
+                <button type="button" class="btn btn-outline-danger btn-sm hidden" id="oaPurgeABtn">Hapus Data Vendor Lama (A)</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Nomor / Pemilik</th><th>Jenis Surat</th><th>Status</th><th>Aksi</th></tr></thead>
+                <tbody id="oaBodyA"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header" style="margin-bottom:12px;">
+              <div>
+                <p class="eyebrow">VENDOR BARU</p>
+                <h3 class="card-title">Sistem Vendor B</h3>
+              </div>
+              <span class="badge badge-vendor-b tabular" id="oaCountB">0 surat</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Nomor / Pemilik</th><th>Jenis Surat</th><th>Status</th><th>Aksi</th></tr></thead>
+                <tbody id="oaBodyB"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pane 2: Backup Data -->
+      <div id="oaPaneBackup" class="hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <p class="eyebrow">CADANGAN SNAPSHOT</p>
+              <h2 class="card-title">Backup Data Sistem Vendor A</h2>
+              <p class="card-desc">Buat, pratinjau, unduh, atau hapus file backup tersimpan.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="oaBackupTabBtn">+ Buat &amp; Unduh Backup</button>
+          </div>
+          <div class="table-wrap" style="margin-bottom:14px;">
+            <table>
+              <thead><tr><th>ID &amp; Waktu</th><th>Jumlah</th><th>Aksi</th></tr></thead>
+              <tbody id="oaBackupListBody"></tbody>
+            </table>
+          </div>
+          <div id="oaBackupPreview" class="hidden">
+            <pre class="code-preview mono" id="oaBackupPre"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pane 3: Migrasi -->
+      <div id="oaPaneMig" class="hidden">
+        <div class="card">
+          <p class="eyebrow">ORCHESTRATION &middot; 6 LANGKAH</p>
+          <h2 class="card-title" style="margin-bottom:14px;">Alur Migrasi Antarvendor (A &rarr; CSV &rarr; B)</h2>
+
+          <div class="stepper" id="oaStepper"></div>
+
+          <div class="btn-row" style="margin-bottom:14px;">
+            <button type="button" class="btn btn-primary" id="oaStartMigBtn">1. Mulai Migrasi (Jeda)</button>
+            <button type="button" class="btn btn-outline" id="oaBackupBtn">2. Simpan &amp; Unduh Cadangan</button>
+            <button type="button" class="btn btn-outline" id="oaExportBtn">3. Ekspor CSV A</button>
+          </div>
+
+          <hr class="section-divider">
+
+          <div class="btn-row" style="align-items:stretch;">
+            <label class="csv-dropzone" id="oaDropzone" for="oaCsvFile">
+              <span class="csv-dropzone-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </span>
+              <span class="csv-dropzone-text">
+                <span class="csv-dropzone-title" id="oaCsvLabel">Pilih file .csv dari perangkat / File Manager HP</span>
+                <span class="csv-dropzone-sub" id="oaCsvMeta">Mendukung koma (,) atau titik koma (;) &middot; baca langsung</span>
+              </span>
+              <input type="file" id="oaCsvFile" accept=".csv,.txt,text/csv,text/plain,application/vnd.ms-excel,application/csv,*/*">
+            </label>
+            <button type="button" class="btn btn-outline" id="oaImportBtn">Impor ke B</button>
+            <button type="button" class="btn btn-outline" id="oaVerifyBtn">5. Verifikasi A vs B</button>
+            <button type="button" class="btn btn-success" id="oaCutoverBtn">6. Alihkan ke Sistem B</button>
+          </div>
+
+          <div id="oaReconcilePanel" class="hidden" style="margin-top:16px;"></div>
+
+          <details class="demo-drawer">
+            <summary>
+              <span>Skenario Percobaan Gagal (Unduh File CSV Uji Demo)</span>
+              <span class="badge badge-neutral">5 Variasi</span>
+            </summary>
+            <div class="demo-drawer-body">
+              <div class="btn-row" style="margin-top:10px;">
+                <button type="button" class="btn btn-outline-danger btn-sm" data-of-fault="status_mismatch">1 Status Berubah</button>
+                <button type="button" class="btn btn-outline-danger btn-sm" data-of-fault="missing_row">1 Nomor Hilang</button>
+                <button type="button" class="btn btn-outline-danger btn-sm" data-of-fault="extra_row">1 Nomor Tambahan</button>
+                <button type="button" class="btn btn-outline-danger btn-sm" data-of-fault="duplicate_row">Nomor Duplikat</button>
+                <button type="button" class="btn btn-outline-danger btn-sm" data-of-fault="corrupt_file">File Rusak</button>
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- Pane 4: Penghentian & Reset -->
+      <div id="oaPaneReset" class="hidden">
+        <div class="danger-zone">
+          <p class="eyebrow" style="color:var(--danger-text);">ZONA BERBAHAYA</p>
+          <h3 class="card-title" style="color:var(--danger-text); margin-bottom:4px;">Penghentian Akses &amp; Reset Offline</h3>
+          <p class="card-desc" style="margin-bottom:16px;">Hentikan seluruh akses pengunjung pascademo atau reset penyimpanan lokal satu perangkat ini.</p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-danger btn-sm" id="oaShutdownBtn">Hentikan Seluruh Akses Pengunjung</button>
+            <button type="button" class="btn btn-outline-danger btn-sm" id="oaResetBtn">Reset Seluruh Data Simulasi Offline</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      CADANGAN PRESENTASI OFFLINE (1 PERANGKAT) &middot; KELURAHAN SUKA MAJU &middot; KELOMPOK 4
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var STORAGE_KEY = "ksm_offline_sim_state_v2";
+      var THEME_KEY = "ksm_ui_theme_v1";
+      var CSV_COLS = ["nomor_pengajuan","kode_pemilik","jenis_surat","catatan_simulasi","status","dibuat_pada","diperbarui_pada"];
+      var LETTER_TYPES = [
+        "Surat Keterangan Domisili (Simulasi)",
+        "Surat Pengantar Kependudukan (Simulasi)",
+        "Surat Keterangan Usaha Mikro (Simulasi)",
+        "Surat Keterangan Belum Menikah (Simulasi)",
+        "Surat Pengantar Pindah Alamat (Simulasi)"
+      ];
+      var VALID_STATUSES = ["Diterima", "Diproses", "Selesai"];
+      var PHASE_LABELS = {
+        CLOSED_INIT: "Belum Dibuka",
+        NORMAL_OPEN: "Loket Dibuka (Normal)",
+        INTAKE_PAUSED: "Pengajuan Baru Ditutup (Cek Status Aktif)",
+        MIGRATION_FROZEN: "Migrasi Aktif (Pengajuan & Ubah Status Dijeda)",
+        PORTAL_SHUTDOWN: "Seluruh Akses Pengunjung Dihentikan"
+      };
+      var ISSUE_LABELS = {
+        FIELD_MISMATCH: "Nilai Kolom Berbeda",
+        MISSING_IN_B: "Nomor Hilang di B",
+        EXTRA_IN_B: "Nomor Tambahan di B",
+        DUPLICATE_IN_CSV: "Nomor Duplikat di CSV"
+      };
+      var ACTORS = {
+        visitor1: { uid: "offline-visitor-1", owner_ref: "PEMILIK-OFFLINE001", label: "Warga 1 (warga1@gmail.simulasi)" },
+        visitor2: { uid: "offline-visitor-2", owner_ref: "PEMILIK-OFFLINE002", label: "Warga 2 (warga2@gmail.simulasi)" }
+      };
+
+      function initialDb() {
+        return {
+          seq: 0,
+          bk_seq: 0,
+          active_vendor: "A",
+          phase: "CLOSED_INIT",
+          migration_step: "IDLE",
+          vendor_a: [],
+          vendor_b: [],
+          backups: [],
+          last_import_filename: null,
+          last_import_anomalies: [],
+          last_verified_passed: false,
+          last_verified_summary: null,
+          discrepancies: []
+        };
+      }
+
+      function loadDb() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : initialDb();
+        } catch (e) { return initialDb(); }
+      }
+      function saveDb(d) { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
+
+      var db = loadDb();
+      var currentActor = "admin";
+      var adminSubTab = "ops";
+      var selectedBackup = null;
+      var stagedCsv = null;
+      var lastReceipt = { visitor1: null, visitor2: null };
+      var searchFilter = { visitor1: "", visitor2: "" };
+
+      function applyTheme(t) {
+        document.documentElement.setAttribute("data-theme", t);
+        localStorage.setItem(THEME_KEY, t);
+        document.getElementById("oaThemeToggle").textContent = t === "dark" ? "Light" : "Dark";
+      }
+      applyTheme(localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark");
+      document.getElementById("oaThemeToggle").onclick = function () {
+        applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+      };
+
+      function esc(v) { return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+      function isoNowSec() { return new Date(Math.floor(Date.now()/1000)*1000).toISOString().replace(/\.\d{3}Z$/,"Z"); }
+      function normIso(s) { var ms = Date.parse(s); return isNaN(ms) ? String(s||"") : new Date(Math.floor(ms/1000)*1000).toISOString().replace(/\.\d{3}Z$/,"Z"); }
+      function fmtTime(s) { var d = new Date(s); return isNaN(d.getTime()) ? String(s||"-") : d.toLocaleString("id-ID"); }
+      function setMsg(type, text) {
+        var el = document.getElementById("globalMsg");
+        if (!text) { el.className = "msg-box hidden"; el.textContent = ""; return; }
+        el.className = "msg-box msg-" + type; el.textContent = text;
+      }
+      function statusBadge(s) {
+        var cls = s === "Selesai" ? "badge-status-selesai" : s === "Diproses" ? "badge-status-diproses" : "badge-status-diterima";
+        var dot = s === "Selesai" ? "dot-success" : s === "Diproses" ? "dot-warn" : "dot-vendor-a";
+        return '<span class="badge ' + cls + '"><span class="status-dot ' + dot + '"></span>' + esc(s) + "</span>";
+      }
+      function vendorBadge(v) {
+        return v === "B"
+          ? '<span class="badge badge-vendor-b"><span class="status-dot dot-vendor-b"></span>Sistem Vendor B</span>'
+          : '<span class="badge badge-vendor-a"><span class="status-dot dot-vendor-a"></span>Sistem Vendor A</span>';
+      }
+      function csvEscape(v) { var s = v == null ? "" : String(v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; }
+      function toCsv(rows) {
+        var lines = [CSV_COLS.join(",")];
+        for (var i = 0; i < rows.length; i++) {
+          var cols = [];
+          for (var c = 0; c < CSV_COLS.length; c++) cols.push(csvEscape(rows[i][CSV_COLS[c]] || ""));
+          lines.push(cols.join(","));
+        }
+        return lines.join("\r\n") + "\r\n";
+      }
+      function parseCsvStrict(text) {
+        var clean = String(text || "").replace(/^\uFEFF/, "").replace(/\u0000/g, "");
+        if (!clean.trim()) return { ok: false, error: "File CSV kosong." };
+        var fb = clean.search(/\r?\n/);
+        var hLine = fb === -1 ? clean : clean.slice(0, fb);
+        var delim = (hLine.split(";").length > hLine.split(",").length) ? ";" : ",";
+        var rows = [], row = [], cell = "", inQuotes = false, line = 1;
+        for (var i = 0; i < clean.length; i++) {
+          var ch = clean[i], next = clean[i + 1];
+          if (inQuotes) {
+            if (ch === '"' && next === '"') { cell += '"'; i++; }
+            else if (ch === '"') { inQuotes = false; }
+            else { if (ch === "\n") line++; cell += ch; }
+          } else {
+            if (ch === '"') { if (cell.length > 0) return { ok: false, error: "Format CSV rusak pada baris " + line + "." }; inQuotes = true; }
+            else if (ch === delim) { row.push(cell); cell = ""; }
+            else if (ch === "\r" && next === "\n") { row.push(cell); rows.push({ line: line, values: row }); row = []; cell = ""; i++; line++; }
+            else if (ch === "\n" || ch === "\r") { row.push(cell); rows.push({ line: line, values: row }); row = []; cell = ""; line++; }
+            else { cell += ch; }
+          }
+        }
+        if (inQuotes) return { ok: false, error: "Format CSV rusak pada baris " + line + ": tanda kutip tidak ditutup." };
+        if (cell.length > 0 || row.length > 0) { row.push(cell); if (!(row.length === 1 && row[0].trim() === "")) rows.push({ line: line, values: row }); }
+        var header = rows[0].values.map(function (h) { return h.trim().toLowerCase(); });
+        for (var k = 0; k < CSV_COLS.length; k++) {
+          if (header.indexOf(CSV_COLS[k]) === -1) return { ok: false, error: "Header CSV tidak lengkap: kolom " + CSV_COLS[k] + " hilang." };
+        }
+        var out = [];
+        for (var rIdx = 1; rIdx < rows.length; rIdx++) {
+          var item = rows[rIdx];
+          if (item.values.every(function (v) { return v.trim() === ""; })) continue;
+          if (item.values.length !== header.length) return { ok: false, error: "Jumlah kolom tidak cocok pada baris " + item.line + "." };
+          var obj = {};
+          for (var ci = 0; ci < CSV_COLS.length; ci++) obj[CSV_COLS[ci]] = item.values[header.indexOf(CSV_COLS[ci])].trim();
+          if (!obj.nomor_pengajuan || !obj.kode_pemilik || !obj.jenis_surat) return { ok: false, error: "Kolom wajib kosong pada baris " + item.line + "." };
+          if (VALID_STATUSES.indexOf(obj.status) === -1) return { ok: false, error: "Status tidak valid (" + obj.status + ") pada baris " + item.line + "." };
+          if (isNaN(Date.parse(obj.dibuat_pada)) || isNaN(Date.parse(obj.diperbarui_pada))) return { ok: false, error: "Format tanggal tidak valid pada baris " + item.line + "." };
+          out.push(obj);
+        }
+        return { ok: true, records: out };
+      }
+
+      function exportRecordsA() {
+        return db.vendor_a.map(function (r) {
+          return {
+            nomor_pengajuan: r.request_no, kode_pemilik: r.owner_ref, jenis_surat: r.letter_type,
+            catatan_simulasi: r.simulation_note || "", status: r.status,
+            dibuat_pada: normIso(r.created_at), diperbarui_pada: normIso(r.updated_at)
+          };
+        });
+      }
+      function downloadFile(filename, content, mime) {
+        var blob = new Blob([content], { type: mime });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a"); a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 150);
+      }
+      function resolveOwnerUid(ownerRef) {
+        if (ownerRef === ACTORS.visitor1.owner_ref) return ACTORS.visitor1.uid;
+        if (ownerRef === ACTORS.visitor2.owner_ref) return ACTORS.visitor2.uid;
+        return null;
+      }
+
+      function runVerify() {
+        var diffs = db.last_import_anomalies.slice();
+        var mapA = {}, mapB = {};
+        db.vendor_a.forEach(function (r) { mapA[r.request_no] = r; });
+        db.vendor_b.forEach(function (r) { mapB[r.request_no] = r; });
+        var missing = 0, extra = 0, fieldDiffs = 0, matched = 0;
+        db.vendor_a.forEach(function (a) {
+          if (!mapB[a.request_no]) { missing++; diffs.push({ request_no: a.request_no, issue_type: "MISSING_IN_B", column: "nomor_pengajuan", value_a: a.request_no, value_b: "(Hilang di B)" }); }
+        });
+        db.vendor_b.forEach(function (b) {
+          if (!mapA[b.request_no]) { extra++; diffs.push({ request_no: b.request_no, issue_type: "EXTRA_IN_B", column: "nomor_pengajuan", value_a: "(Tidak ada di A)", value_b: b.request_no }); }
+        });
+        db.vendor_a.forEach(function (a) {
+          var b = mapB[a.request_no]; if (!b) return;
+          var bad = false;
+          [["status", a.status, b.status], ["jenis_surat", a.letter_type, b.letter_type], ["catatan_simulasi", a.simulation_note || "", b.simulation_note || ""],
+           ["kode_pemilik", a.owner_ref, b.owner_ref + (b.owner_uid ? "" : " (tidak terpetakan)")],
+           ["dibuat_pada", normIso(a.created_at), normIso(b.created_at)], ["diperbarui_pada", normIso(a.updated_at), normIso(b.updated_at)]
+          ].forEach(function (c) {
+            if (c[1] !== c[2] || (c[0] === "kode_pemilik" && a.owner_uid !== b.owner_uid)) {
+              bad = true; fieldDiffs++; diffs.push({ request_no: a.request_no, issue_type: "FIELD_MISMATCH", column: c[0], value_a: c[1], value_b: c[2] });
+            }
+          });
+          if (!bad) matched++;
+        });
+        var dupCount = db.last_import_anomalies.length;
+        var passed = missing === 0 && extra === 0 && fieldDiffs === 0 && dupCount === 0 && db.vendor_a.length === db.vendor_b.length;
+        db.last_verified_passed = passed; db.discrepancies = diffs;
+        db.last_verified_summary = { passed: passed, count_a: db.vendor_a.length, count_b: db.vendor_b.length, matched_rows: matched, missing_in_b: missing, extra_in_b: extra, field_mismatches: fieldDiffs, duplicate_in_csv: dupCount, total_issues: diffs.length };
+        db.migration_step = passed ? "VERIFIED_PASSED" : "VERIFIED_FAILED";
+        saveDb(db);
+        return db.last_verified_summary;
+      }
+
+      function render() {
+        document.getElementById("tabAdmin").className = currentActor === "admin" ? "btn btn-primary btn-sm" : "btn btn-ghost btn-sm";
+        document.getElementById("tabVisitor1").className = currentActor === "visitor1" ? "btn btn-primary btn-sm" : "btn btn-ghost btn-sm";
+        document.getElementById("tabVisitor2").className = currentActor === "visitor2" ? "btn btn-primary btn-sm" : "btn btn-ghost btn-sm";
+        document.getElementById("offlineAdminView").classList.toggle("hidden", currentActor !== "admin");
+        document.getElementById("offlineVisitorView").classList.toggle("hidden", currentActor === "admin");
+        if (currentActor === "admin") renderAdmin(); else renderVisitor(currentActor);
+      }
+
+      function renderVisitor(actorKey) {
+        var actor = ACTORS[actorKey];
+        document.getElementById("ovActorHeading").textContent = "Ajukan Surat — " + actor.label;
+        var phaseCls = db.phase === "NORMAL_OPEN" ? "phase-open" : db.phase === "PORTAL_SHUTDOWN" ? "phase-shutdown" : "phase-frozen";
+        var phaseDot = db.phase === "NORMAL_OPEN" ? "dot-success" : db.phase === "PORTAL_SHUTDOWN" ? "dot-danger" : "dot-warn";
+        var msgMap = {
+          CLOSED_INIT: "Sesi loket belum dibuka oleh admin.",
+          NORMAL_OPEN: "Loket pengajuan dibuka. Silakan kirim pengajuan simulasi baru atau cek status surat Anda.",
+          INTAKE_PAUSED: "Pengajuan baru ditutup sementara. Anda tetap dapat mengecek status surat yang sudah ada.",
+          MIGRATION_FROZEN: "Migrasi berlangsung: pengajuan baru & perubahan status dijeda, tetapi cek status tetap berjalan di Sistem Vendor " + db.active_vendor + ".",
+          PORTAL_SHUTDOWN: "Seluruh akses pengunjung dihentikan pascademo."
+        };
+        document.getElementById("ovBanner").className = "status-banner " + phaseCls;
+        document.getElementById("ovBanner").innerHTML = '<div class="status-banner-head"><span class="status-banner-title"><span class="status-dot ' + phaseDot + '"></span><span>Status Loket: ' + esc(PHASE_LABELS[db.phase]) + "</span></span>" + vendorBadge(db.active_vendor) + "</div><p>" + esc(msgMap[db.phase]) + "</p>";
+
+        var isShutdown = db.phase === "PORTAL_SHUTDOWN";
+        document.getElementById("ovShutdownCard").classList.toggle("hidden", !isShutdown);
+        document.getElementById("ovSubmitCard").classList.toggle("hidden", isShutdown);
+        document.getElementById("ovCheckCard").classList.toggle("hidden", isShutdown);
+        if (isShutdown) return;
+
+        var canSubmit = db.phase === "NORMAL_OPEN";
+        document.getElementById("ovSubmitBtn").disabled = !canSubmit;
+        document.getElementById("ovLetterType").disabled = !canSubmit;
+        document.getElementById("ovNote").disabled = !canSubmit;
+        var hint = document.getElementById("ovDisabledHint");
+        if (!canSubmit) { hint.classList.remove("hidden"); hint.textContent = msgMap[db.phase]; } else { hint.classList.add("hidden"); }
+
+        var rc = lastReceipt[actorKey];
+        var rcEl = document.getElementById("ovReceipt");
+        if (rc) {
+          rcEl.classList.remove("hidden");
+          rcEl.innerHTML = '<div class="receipt-head"><span class="badge badge-success"><span class="status-dot dot-success"></span>Pengajuan Diterima</span>' + vendorBadge(rc.served_by) + '</div><div class="receipt-number mono">' + esc(rc.request_no) + '</div><div style="font-weight:500;">' + esc(rc.letter_type) + "</div>";
+        } else { rcEl.classList.add("hidden"); }
+
+        var source = db.active_vendor === "A" ? db.vendor_a : db.vendor_b;
+        var q = (searchFilter[actorKey] || "").trim().toUpperCase();
+        var mine = source.filter(function (r) { return r.owner_uid === actor.uid && (!q || r.request_no.toUpperCase() === q); });
+        document.getElementById("ovSearchInput").value = searchFilter[actorKey] || "";
+
+        var listEl = document.getElementById("ovList");
+        if (mine.length === 0) {
+          listEl.innerHTML = q
+            ? '<div class="msg-box msg-warn" style="margin:0;">Nomor <strong class="mono">' + esc(q) + "</strong> tidak ditemukan pada akun " + esc(actor.label) + ".</div>"
+            : '<div style="text-align:center; padding:18px; color:var(--text-muted); font-size:0.86rem;">Belum ada pengajuan pada akun ini.</div>';
+        } else {
+          listEl.innerHTML = mine.map(function (r) {
+            return '<div class="request-card"><div class="request-card-top"><span class="request-no mono">' + esc(r.request_no) + '</span><div style="display:flex;gap:6px;">' + statusBadge(r.status) + vendorBadge(db.active_vendor) + "</div></div><div style='font-weight:500;'>" + esc(r.letter_type) + '</div><div class="request-meta tabular"><span>Diajukan: ' + esc(fmtTime(r.created_at)) + "</span><span>Diperbarui: " + esc(fmtTime(r.updated_at)) + "</span></div></div>";
+          }).join("");
+        }
+      }
+
+      function renderAdmin() {
+        document.getElementById("oaTabOps").classList.toggle("active", adminSubTab === "ops");
+        document.getElementById("oaTabBackup").classList.toggle("active", adminSubTab === "backup");
+        document.getElementById("oaTabMig").classList.toggle("active", adminSubTab === "mig");
+        document.getElementById("oaTabReset").classList.toggle("active", adminSubTab === "reset");
+        document.getElementById("oaPaneOps").classList.toggle("hidden", adminSubTab !== "ops");
+        document.getElementById("oaPaneBackup").classList.toggle("hidden", adminSubTab !== "backup");
+        document.getElementById("oaPaneMig").classList.toggle("hidden", adminSubTab !== "mig");
+        document.getElementById("oaPaneReset").classList.toggle("hidden", adminSubTab !== "reset");
+
+        var verBadge = db.last_verified_summary
+          ? (db.last_verified_passed ? '<span class="badge badge-success"><span class="status-dot dot-success"></span>LOLOS 100%</span>' : '<span class="badge badge-danger"><span class="status-dot dot-danger"></span>GAGAL (DITAHAN)</span>')
+          : '<span class="badge badge-neutral"><span class="status-dot dot-neutral"></span>Belum Diverifikasi</span>';
+
+        document.getElementById("oaKpiGrid").innerHTML =
+          '<div class="kpi-card"><div class="kpi-label">Sumber Aktif</div><div class="kpi-value">' + vendorBadge(db.active_vendor) + "</div></div>" +
+          '<div class="kpi-card"><div class="kpi-label">Status Loket</div><div class="kpi-value" style="font-size:0.92rem;">' + esc(PHASE_LABELS[db.phase]) + "</div></div>" +
+          '<div class="kpi-card"><div class="kpi-label">Data A / B / Backup</div><div class="kpi-value mono">' + db.vendor_a.length + " / " + db.vendor_b.length + " / " + db.backups.length + "</div></div>" +
+          '<div class="kpi-card"><div class="kpi-label">Verifikasi A vs B</div><div class="kpi-value">' + verBadge + "</div></div>";
+
+        var isFrozen = db.phase === "MIGRATION_FROZEN";
+        var cutoverDone = db.active_vendor === "B" && db.migration_step === "CUTOVER_DONE";
+        document.getElementById("oaOpenBtn").disabled = isFrozen || db.phase === "NORMAL_OPEN";
+        document.getElementById("oaPauseBtn").disabled = isFrozen || db.phase === "INTAKE_PAUSED";
+        document.getElementById("oaShutdownBtn").disabled = db.phase === "PORTAL_SHUTDOWN";
+
+        var purgeBtn = document.getElementById("oaPurgeABtn");
+        if (cutoverDone) {
+          purgeBtn.classList.remove("hidden");
+          purgeBtn.disabled = db.vendor_a.length === 0;
+          purgeBtn.textContent = db.vendor_a.length === 0 ? "Vendor A Bersih" : "Hapus Data Vendor Lama (A)";
+        } else { purgeBtn.classList.add("hidden"); }
+
+        document.getElementById("oaStartMigBtn").disabled = db.active_vendor === "B" || isFrozen;
+        document.getElementById("oaBackupBtn").disabled = !isFrozen;
+        document.getElementById("oaBackupTabBtn").disabled = !isFrozen;
+        document.getElementById("oaExportBtn").disabled = !isFrozen || db.backups.length === 0;
+        var canImp = isFrozen && db.active_vendor === "A";
+        document.getElementById("oaCsvFile").disabled = !canImp;
+        document.getElementById("oaDropzone").classList.toggle("disabled", !canImp);
+        document.getElementById("oaImportBtn").disabled = !canImp;
+        document.getElementById("oaVerifyBtn").disabled = !isFrozen || !db.last_import_filename;
+        document.getElementById("oaCutoverBtn").disabled = !(isFrozen && db.active_vendor === "A" && db.last_verified_passed);
+        document.querySelectorAll("[data-of-fault]").forEach(function (b) { b.disabled = !isFrozen || db.backups.length === 0 || db.vendor_a.length === 0; });
+
+        // Backup list table
+        var bkTb = document.getElementById("oaBackupListBody");
+        if (db.backups.length === 0) {
+          bkTb.innerHTML = '<tr><td colspan="3" style="color:var(--text-muted); text-align:center; padding:18px;">Belum ada file backup tersimpan.</td></tr>';
+        } else {
+          bkTb.innerHTML = db.backups.map(function (bk) {
+            return '<tr><td class="mono"><strong>' + esc(bk.id) + '</strong><br><small style="color:var(--text-muted);">' + esc(fmtTime(bk.created_at)) + '</small></td>' +
+              '<td class="mono">' + bk.row_count + ' baris</td><td><div class="btn-row">' +
+              '<button type="button" class="btn btn-outline btn-sm" data-of-bk-prev="' + esc(bk.id) + '">Pratinjau</button>' +
+              '<button type="button" class="btn btn-outline-danger btn-sm" data-of-bk-del="' + esc(bk.id) + '">Hapus Backup</button>' +
+              "</div></td></tr>";
+          }).join("");
+        }
+        var bkPrev = document.getElementById("oaBackupPreview");
+        if (selectedBackup) {
+          bkPrev.classList.remove("hidden");
+          document.getElementById("oaBackupPre").textContent = JSON.stringify(selectedBackup, null, 2);
+        } else { bkPrev.classList.add("hidden"); }
+
+        var steps = [
+          { n: "1", t: "Jeda Server", ok: isFrozen || db.active_vendor === "B" },
+          { n: "2", t: "Cadangan", ok: db.backups.length > 0 },
+          { n: "3", t: "Ekspor CSV", ok: ["EXPORTED", "IMPORTED_UNVERIFIED", "VERIFIED_FAILED", "VERIFIED_PASSED", "CUTOVER_DONE"].indexOf(db.migration_step) !== -1 },
+          { n: "4", t: "Impor ke B", ok: Boolean(db.last_import_filename) },
+          { n: "5", t: "Verifikasi", ok: db.last_verified_passed, fail: Boolean(db.last_verified_summary && !db.last_verified_passed) },
+          { n: "6", t: "Alihkan ke B", ok: db.active_vendor === "B" }
+        ];
+        document.getElementById("oaStepper").innerHTML = steps.map(function (s) {
+          var cls = s.fail ? "step-fail" : s.ok ? "step-done" : "";
+          var m = s.fail ? "!" : s.ok ? "&#10003;" : s.n;
+          return '<div class="step-box ' + cls + '"><div class="step-head"><span class="step-circle">' + m + '</span><span class="step-name">' + s.t + "</span></div></div>";
+        }).join("");
+
+        var recEl = document.getElementById("oaReconcilePanel");
+        if (db.last_verified_summary) {
+          var s = db.last_verified_summary;
+          recEl.classList.remove("hidden");
+          var head = s.passed
+            ? '<div class="msg-box msg-success"><strong>VERIFIKASI LOLOS 100%:</strong> Seluruh ' + s.matched_rows + " baris cocok. Tombol Alihkan ke Sistem B aktif.</div>"
+            : '<div class="msg-box msg-error"><strong>VERIFIKASI GAGAL — PERALIHAN DITAHAN:</strong> Ditemukan ' + s.total_issues + " ketidaksesuaian.</div>";
+          var tbl = db.discrepancies.length > 0
+            ? '<div class="table-wrap"><table><thead><tr><th>Nomor</th><th>Jenis</th><th>Kolom</th><th>Nilai A</th><th>Nilai B</th></tr></thead><tbody>' +
+              db.discrepancies.map(function (d) { return '<tr class="row-mismatch"><td class="mono"><strong>' + esc(d.request_no) + "</strong></td><td>" + esc(ISSUE_LABELS[d.issue_type] || d.issue_type) + '</td><td class="mono">' + esc(d.column) + "</td><td>" + esc(d.value_a) + "</td><td><strong>" + esc(d.value_b) + "</strong></td></tr>"; }).join("") + "</tbody></table></div>"
+            : "";
+          recEl.innerHTML = head + tbl;
+        } else { recEl.classList.add("hidden"); }
+
+        function renderRows(rows, vendorCode, tbodyId) {
+          var canEdit = db.active_vendor === vendorCode && db.phase !== "MIGRATION_FROZEN";
+          var tb = document.getElementById(tbodyId);
+          if (rows.length === 0) {
+            tb.innerHTML = '<tr><td colspan="4" style="color:var(--text-muted); text-align:center; padding:18px;">Belum ada data pada Sistem Vendor ' + vendorCode + ".</td></tr>";
+            return;
+          }
+          tb.innerHTML = rows.map(function (r) {
+            var ctrl = canEdit
+              ? '<div style="display:flex;flex-direction:column;gap:5px;min-width:100px;"><select class="form-control" style="min-height:30px;padding:4px 6px;font-size:0.8rem;" data-of-sel="' + esc(r.request_no) + '">' +
+                VALID_STATUSES.map(function (st) { return '<option value="' + st + '"' + (st === r.status ? " selected" : "") + ">" + st + "</option>"; }).join("") +
+                '</select><button type="button" class="btn btn-primary btn-sm" style="min-height:28px;padding:3px 8px;" data-of-save="' + esc(r.request_no) + '">Simpan</button></div>'
+              : '<span class="badge badge-neutral">' + (vendorCode === "A" && db.active_vendor === "B" ? "Arsip A" : "Terkunci") + "</span>";
+            return '<tr><td class="mono"><strong>' + esc(r.request_no) + '</strong><br><small style="color:var(--text-muted);">' + esc(r.owner_ref) + "</small></td><td>" + esc(r.letter_type) + "</td><td>" + statusBadge(r.status) + "</td><td>" + ctrl + "</td></tr>";
+          }).join("");
+        }
+
+        document.getElementById("oaCountA").textContent = db.vendor_a.length + " surat";
+        document.getElementById("oaCountB").textContent = db.vendor_b.length + " surat";
+        renderRows(db.vendor_a, "A", "oaBodyA");
+        renderRows(db.vendor_b, "B", "oaBodyB");
+      }
+
+      document.getElementById("ovLetterType").innerHTML = LETTER_TYPES.map(function (t) { return '<option value="' + esc(t) + '">' + esc(t) + "</option>"; }).join("");
+      document.getElementById("tabAdmin").onclick = function () { currentActor = "admin"; setMsg("", ""); render(); };
+      document.getElementById("tabVisitor1").onclick = function () { currentActor = "visitor1"; setMsg("", ""); render(); };
+      document.getElementById("tabVisitor2").onclick = function () { currentActor = "visitor2"; setMsg("", ""); render(); };
+      document.getElementById("oaTabOps").onclick = function () { adminSubTab = "ops"; render(); };
+      document.getElementById("oaTabBackup").onclick = function () { adminSubTab = "backup"; render(); };
+      document.getElementById("oaTabMig").onclick = function () { adminSubTab = "mig"; render(); };
+      document.getElementById("oaTabReset").onclick = function () { adminSubTab = "reset"; render(); };
+
+      // Baca langsung saat file dipilih (perbaikan File Manager HP)
+      document.getElementById("oaCsvFile").onchange = function (e) {
+        var f = e.target.files[0];
+        if (!f) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          stagedCsv = { filename: f.name || "impor-manual.csv", text: String(reader.result || "") };
+          document.getElementById("oaCsvLabel").textContent = stagedCsv.filename;
+          document.getElementById("oaCsvMeta").textContent = "Siap diimpor · " + stagedCsv.text.length + " karakter terbaca";
+          document.getElementById("oaDropzone").classList.add("has-file");
+          e.target.value = "";
+        };
+        reader.onerror = function () { setMsg("error", "Gagal membaca file dari File Manager."); };
+        reader.readAsText(f, "utf-8");
+      };
+
+      document.getElementById("ovSubmitForm").onsubmit = function (e) {
+        e.preventDefault();
+        if (db.phase !== "NORMAL_OPEN") { setMsg("error", "Pengajuan baru tidak diizinkan pada fase " + PHASE_LABELS[db.phase] + "."); return; }
+        var actor = ACTORS[currentActor];
+        db.seq += 1;
+        var reqNo = "KSM-2026-" + String(db.seq).padStart(4, "0");
+        var now = isoNowSec();
+        var item = { request_no: reqNo, owner_uid: actor.uid, owner_ref: actor.owner_ref, letter_type: document.getElementById("ovLetterType").value, simulation_note: document.getElementById("ovNote").value.trim(), status: "Diterima", created_at: now, updated_at: now };
+        if (db.active_vendor === "A") db.vendor_a.push(item); else db.vendor_b.push(item);
+        saveDb(db);
+        lastReceipt[currentActor] = Object.assign({ served_by: db.active_vendor }, item);
+        document.getElementById("ovNote").value = "";
+        setMsg("success", "Pengajuan " + reqNo + " berhasil disimpan ke Sistem Vendor " + db.active_vendor + ".");
+        render();
+      };
+
+      document.getElementById("ovRecheckBtn").onclick = function () { searchFilter[currentActor] = document.getElementById("ovSearchInput").value.trim(); setMsg("info", "Status diperbarui dari Sistem Vendor " + db.active_vendor + "."); render(); };
+      document.getElementById("ovShowAllBtn").onclick = function () { searchFilter[currentActor] = ""; render(); };
+
+      document.getElementById("oaOpenBtn").onclick = function () { db.phase = "NORMAL_OPEN"; saveDb(db); setMsg("success", "Pengajuan surat baru dibuka pada Sistem Vendor " + db.active_vendor + "."); render(); };
+      document.getElementById("oaPauseBtn").onclick = function () { db.phase = "INTAKE_PAUSED"; saveDb(db); setMsg("warn", "Pengajuan baru ditutup sementara. Cek status tetap berjalan."); render(); };
+      document.getElementById("oaShutdownBtn").onclick = function () { db.phase = "PORTAL_SHUTDOWN"; saveDb(db); setMsg("warn", "Seluruh akses pengunjung dihentikan (mode pascademo)."); render(); };
+
+      document.getElementById("oaPurgeABtn").onclick = function () {
+        if (db.active_vendor !== "B") { setMsg("error", "Peralihan ke B harus berhasil terlebih dahulu."); return; }
+        var n = db.vendor_a.length;
+        db.vendor_a = [];
+        saveDb(db);
+        setMsg("success", n + " data pada Vendor Lama (A) berhasil dihapus. Data Sistem Vendor B tetap aman.");
+        render();
+      };
+
+      function createOfflineBackup() {
+        db.bk_seq += 1;
+        var recs = exportRecordsA();
+        var bk = { id: "BK-" + String(db.bk_seq).padStart(3, "0"), created_at: isoNowSec(), source_vendor: "A", row_count: recs.length, records: recs };
+        db.backups.unshift(bk);
+        if (db.migration_step === "FROZEN") db.migration_step = "BACKUP_SAVED";
+        selectedBackup = bk;
+        saveDb(db);
+        downloadFile("cadangan-offline-" + bk.id + ".json", JSON.stringify(bk, null, 2), "application/json;charset=utf-8");
+        setMsg("success", "Cadangan " + bk.id + " (" + recs.length + " baris) disimpan dan diunduh.");
+        render();
+      }
+      document.getElementById("oaBackupBtn").onclick = createOfflineBackup;
+      document.getElementById("oaBackupTabBtn").onclick = createOfflineBackup;
+
+      document.getElementById("offlineAdminView").onclick = function (e) {
+        var saveBtn = e.target.closest("[data-of-save]");
+        if (saveBtn) {
+          if (db.phase === "MIGRATION_FROZEN") { setMsg("error", "Perubahan status dijeda selama migrasi."); return; }
+          var reqNo = saveBtn.getAttribute("data-of-save");
+          var sel = document.querySelector('[data-of-sel="' + reqNo + '"]');
+          var list = db.active_vendor === "A" ? db.vendor_a : db.vendor_b;
+          for (var i = 0; i < list.length; i++) { if (list[i].request_no === reqNo) { list[i].status = sel.value; list[i].updated_at = isoNowSec(); break; } }
+          saveDb(db); setMsg("success", "Status " + reqNo + " diperbarui menjadi " + sel.value + "."); render(); return;
+        }
+        var prevBtn = e.target.closest("[data-of-bk-prev]");
+        if (prevBtn) {
+          var pid = prevBtn.getAttribute("data-of-bk-prev");
+          selectedBackup = db.backups.filter(function (b) { return b.id === pid; })[0] || null;
+          render(); return;
+        }
+        var delBtn = e.target.closest("[data-of-bk-del]");
+        if (delBtn) {
+          var did = delBtn.getAttribute("data-of-bk-del");
+          db.backups = db.backups.filter(function (b) { return b.id !== did; });
+          if (selectedBackup && selectedBackup.id === did) selectedBackup = null;
+          if (db.backups.length === 0 && db.migration_step === "BACKUP_SAVED") db.migration_step = "FROZEN";
+          saveDb(db); setMsg("info", "Backup " + did + " berhasil dihapus."); render(); return;
+        }
+      };
+
+      document.getElementById("oaStartMigBtn").onclick = function () { db.phase = "MIGRATION_FROZEN"; db.migration_step = "FROZEN"; saveDb(db); setMsg("warn", "Migrasi dimulai: pengajuan baru & perubahan status dijeda; cek status tetap aktif di Sistem A."); render(); };
+      document.getElementById("oaExportBtn").onclick = function () {
+        var recs = exportRecordsA();
+        downloadFile("ekspor-offline-vendor-a.csv", toCsv(recs), "text/csv;charset=utf-8");
+        if (db.migration_step === "BACKUP_SAVED") db.migration_step = "EXPORTED";
+        saveDb(db); setMsg("success", "File CSV standar terbuka (" + recs.length + " baris) berhasil diunduh."); render();
+      };
+
+      document.querySelectorAll("[data-of-fault]").forEach(function (b) {
+        b.onclick = function () {
+          var v = b.getAttribute("data-of-fault"); var recs = exportRecordsA();
+          if (v === "status_mismatch" && recs.length > 0) { recs[0].status = recs[0].status === "Diproses" ? "Diterima" : "Diproses"; downloadFile("offline-gagal-status.csv", toCsv(recs), "text/csv;charset=utf-8"); }
+          else if (v === "missing_row") { recs.pop(); downloadFile("offline-gagal-hilang.csv", toCsv(recs), "text/csv;charset=utf-8"); }
+          else if (v === "extra_row") { var now = isoNowSec(); recs.push({ nomor_pengajuan: "KSM-2026-9999", kode_pemilik: "PEMILIK-0000000000", jenis_surat: LETTER_TYPES[0], catatan_simulasi: "Tambahan", status: "Diterima", dibuat_pada: now, diperbarui_pada: now }); downloadFile("offline-gagal-tambahan.csv", toCsv(recs), "text/csv;charset=utf-8"); }
+          else if (v === "duplicate_row" && recs.length > 0) { recs.push(Object.assign({}, recs[0])); downloadFile("offline-gagal-duplikat.csv", toCsv(recs), "text/csv;charset=utf-8"); }
+          else { downloadFile("offline-gagal-rusak.csv", 'nomor_pengajuan,status\r\nKSM-2026-0001,"Rusak tanpa tutup\r\n', "text/csv;charset=utf-8"); }
+          setMsg("warn", "File CSV uji gagal diunduh. Pilih file tersebut pada kotak impor di atas.");
+        };
+      });
+
+      document.getElementById("oaImportBtn").onclick = function () {
+        if (!stagedCsv) { setMsg("warn", "Pilih file .csv terlebih dahulu."); return; }
+        var parsed = parseCsvStrict(stagedCsv.text);
+        if (!parsed.ok) { setMsg("error", "Impor DITOLAK (file rusak): " + parsed.error); return; }
+        var seen = {}, nextB = [], dups = [];
+        parsed.records.forEach(function (r) {
+          if (seen[r.nomor_pengajuan]) { dups.push({ request_no: r.nomor_pengajuan, issue_type: "DUPLICATE_IN_CSV", column: "nomor_pengajuan", value_a: "1 baris unik", value_b: "Duplikat di CSV (ditahan)" }); return; }
+          seen[r.nomor_pengajuan] = true;
+          nextB.push({ request_no: r.nomor_pengajuan, owner_uid: resolveOwnerUid(r.kode_pemilik), owner_ref: r.kode_pemilik, letter_type: r.jenis_surat, simulation_note: r.catatan_simulasi || "", status: r.status, created_at: normIso(r.dibuat_pada), updated_at: normIso(r.diperbarui_pada) });
+        });
+        db.vendor_b = nextB; db.last_import_filename = stagedCsv.filename; db.last_import_anomalies = dups;
+        db.last_verified_passed = false; db.last_verified_summary = null; db.discrepancies = []; db.migration_step = "IMPORTED_UNVERIFIED";
+        saveDb(db); setMsg("info", "Impor " + stagedCsv.filename + " selesai (" + nextB.length + " baris unik di B). Lanjut ke Verifikasi."); render();
+      };
+
+      document.getElementById("oaVerifyBtn").onclick = function () {
+        var s = runVerify();
+        setMsg(s.passed ? "success" : "error", s.passed ? "Verifikasi LOLOS 100%. Layanan siap dialihkan ke Sistem B." : "Verifikasi GAGAL (" + s.total_issues + " temuan). Peralihan ditahan.");
+        render();
+      };
+
+      document.getElementById("oaCutoverBtn").onclick = function () {
+        var s = runVerify();
+        if (!s.passed) { setMsg("error", "Peralihan ditahan: data belum cocok 100%."); render(); return; }
+        db.active_vendor = "B"; db.phase = "INTAKE_PAUSED"; db.migration_step = "CUTOVER_DONE";
+        saveDb(db); setMsg("success", "Layanan beralih ke Sistem Vendor B. Anda kini juga dapat menghapus sisa data Vendor Lama (A) di tab Loket & Data."); render();
+      };
+
+      document.getElementById("oaResetBtn").onclick = function () {
+        db = initialDb(); lastReceipt = { visitor1: null, visitor2: null }; searchFilter = { visitor1: "", visitor2: "" };
+        selectedBackup = null; stagedCsv = null; adminSubTab = "ops";
+        saveDb(db); setMsg("info", "Simulasi offline berhasil direset ke kondisi awal Sistem A."); render();
+      };
+
+      render();
+    })();
+  </script>
+</body>
+</html>

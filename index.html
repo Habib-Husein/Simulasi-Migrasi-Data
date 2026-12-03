@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kelurahan Suka Maju — Loket Surat &amp; Migrasi Antarvendor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body class="has-bg-scene">
+  <div class="bg-scene" aria-hidden="true">
+    <video
+      id="bgSceneVideo"
+      class="bg-scene-video"
+      autoplay
+      muted
+      loop
+      playsinline
+      preload="auto"
+      poster="./assets/media/bg-night-poster.jpg"
+    >
+      <source src="./assets/media/bg-night.mp4" type="video/mp4">
+    </video>
+    <div class="bg-scene-scrim"></div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-emblem">KSM</div>
+        <div>
+          <h1 class="brand-title" id="brandKelurahan">Kelurahan Suka Maju (Simulasi Fiktif)</h1>
+          <p class="brand-sub">
+            <span>MIGRASI ANTARVENDOR</span>
+            <span>&middot;</span>
+            <span id="runtimeModeBadge">MEMUAT...</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <nav class="segmented-control" aria-label="Navigasi peran">
+          <button type="button" class="nav-pill active" id="navVisitorBtn">Loket Warga</button>
+          <button type="button" class="nav-pill" id="navAssistantBtn">Asisten &amp; Info</button>
+          <button type="button" class="nav-pill" id="navAdminBtn">Panel Admin</button>
+        </nav>
+        <button type="button" class="theme-toggle-btn" id="btnThemeToggle" title="Ubah tema gelap/terang">
+          <span id="themeToggleLabel">Light</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Pesan bila config.js belum terhubung -->
+    <section class="card visitor-container hidden" id="unconfiguredCard">
+      <p class="eyebrow">KONFIGURASI BACKEND</p>
+      <h2 class="hero-statement">Backend Supabase Belum Diaktifkan</h2>
+      <p class="card-desc" id="unconfiguredDetail" style="margin-bottom:14px;">
+        Isi <code>SUPABASE_URL</code> dan <code>SUPABASE_ANON_KEY</code> publik pada <code>config.js</code> atau gunakan cadangan simulasi offline.
+      </p>
+      <div class="msg-box msg-info" style="margin-bottom:0;">
+        Buka <a href="./offline.html" style="color:inherit; font-weight:600;">Simulasi Offline Cadangan (1 Perangkat)</a> untuk melihat seluruh alur tanpa server.
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAMPILAN 1: LOKET WARGA (WAJIB LOGIN GOOGLE + RLS PER AKUN)        -->
+    <!-- ================================================================== -->
+    <section id="visitorView" class="visitor-container">
+      <div id="visitorStatusBanner" class="status-banner">
+        <div class="status-banner-head">
+          <span class="status-banner-title">
+            <span class="status-dot dot-neutral"></span>
+            <span>Memuat status loket...</span>
+          </span>
+        </div>
+      </div>
+
+      <div id="visitorFeedback" class="msg-box hidden" role="status"></div>
+
+      <!-- Layar Wajib Login Google untuk Warga (Opsi 2) -->
+      <div class="card hidden" id="visitorLoginGate" style="padding:32px 26px;">
+        <div id="visitorMascotSlot"></div>
+        <p class="eyebrow">AKSES MASYARAKAT &middot; PERLINDUNGAN DATA</p>
+        <h2 class="hero-statement">Masuk untuk mengakses pengajuan surat Anda.</h2>
+        <p class="card-desc" style="margin-bottom:22px;">
+          Setiap warga masuk menggunakan akun Google masing-masing. Kebijakan basis data (RLS) memastikan Anda hanya dapat melihat dan melacak surat milik Anda sendiri.
+        </p>
+
+        <button type="button" id="btnVisitorGoogleLogin" class="btn btn-google btn-block" data-busy-lock>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+            <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.615 24 12.255 24z"/>
+            <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"/>
+            <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.64 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+          </svg>
+          <span>Masuk dengan Google</span>
+        </button>
+
+        <p style="margin:14px 0 0; font-size:0.77rem; color:var(--text-muted); text-align:center;">
+          Email Google tidak pernah diekspor ke file CSV migrasi; sistem memakai kode pseudonim internal.
+        </p>
+      </div>
+
+      <!-- Bar Identitas Warga Aktif -->
+      <div class="user-strip hidden" id="visitorUserStrip">
+        <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+          <span class="status-dot dot-success"></span>
+          <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="visitorUserLabel">Warga Terautentikasi</span>
+        </div>
+        <button type="button" id="btnVisitorLogout" class="btn btn-outline btn-sm">Keluar</button>
+      </div>
+
+      <!-- Kondisi Portal Dihentikan Pascademo -->
+      <div class="card hidden" id="visitorShutdownCard" style="text-align:center; padding:34px 24px;">
+        <p class="eyebrow" style="color:var(--danger-text);">SESI BERAKHIR</p>
+        <h2 class="hero-statement" style="font-size:1.35rem;">Layanan Demonstrasi Telah Ditutup</h2>
+        <p class="card-desc">
+          Admin telah menghentikan seluruh akses pengunjung (pengajuan baru maupun pengecekan status) setelah demonstrasi selesai.
+        </p>
+      </div>
+
+      <!-- Segmented Tabs HP -->
+      <div class="visitor-tabs hidden" id="visitorTabsBar" role="tablist">
+        <button type="button" class="visitor-tab-btn active" id="tabVisitorSubmit" role="tab">
+          Ajukan Surat
+        </button>
+        <button type="button" class="visitor-tab-btn" id="tabVisitorList" role="tab">
+          <span>Surat Saya</span>
+          <span class="tab-count tabular" id="visitorCountPill">0</span>
+        </button>
+      </div>
+
+      <!-- Tab 1: Ajukan Surat Simulasi -->
+      <div class="card hidden" id="visitorSubmitCard">
+        <p class="eyebrow">LOKET PENGAJUAN</p>
+        <h2 class="card-title" style="margin-bottom:4px;">Ajukan Surat Simulasi Baru</h2>
+        <p class="card-desc" style="margin-bottom:16px;">Surat tersimpan langsung pada akun Anda dan dapat dilacak kapan saja.</p>
+
+        <div class="privacy-note">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span><strong>Simulasi fiktif:</strong> Jangan masukkan NIK, nama lengkap asli, nomor HP, atau alamat rumah nyata.</span>
+        </div>
+
+        <form id="visitorSubmitForm">
+          <div class="form-group">
+            <label class="form-label" for="letterTypeSelect">Pilih Jenis Surat</label>
+            <select id="letterTypeSelect" class="sr-only-select" required></select>
+            <div id="letterTileGrid" class="letter-tile-grid" role="radiogroup" aria-label="Pilih jenis surat fiktif"></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="simulationNoteInput">Catatan Simulasi (Opsional)</label>
+            <input
+              type="text"
+              id="simulationNoteInput"
+              class="form-control"
+              maxlength="160"
+              placeholder="Contoh: Keperluan simulasi demo warga fiktif"
+            >
+          </div>
+
+          <button type="submit" id="submitRequestBtn" class="btn btn-primary btn-block" data-busy-lock>
+            Kirim Pengajuan Surat
+          </button>
+
+          <p id="submitDisabledHint" class="hidden" style="margin:10px 0 0; font-size:0.83rem; color:var(--warn-text); font-weight:400;"></p>
+        </form>
+
+        <div id="latestReceiptBox" class="receipt-box hidden"></div>
+      </div>
+
+      <!-- Tab 2: Daftar & Cek Status Surat Milik Sendiri -->
+      <div class="card hidden" id="visitorCheckCard">
+        <div class="card-header" style="margin-bottom:14px;">
+          <div>
+            <p class="eyebrow">RIWAYAT PRIBADI</p>
+            <h2 class="card-title">Surat Saya</h2>
+            <p class="card-desc">Hanya pengajuan milik akun Anda yang dapat ditampilkan.</p>
+          </div>
+          <button type="button" id="btnRecheckStatus" class="btn btn-outline btn-sm" data-busy-lock>
+            Cek Ulang
+          </button>
+        </div>
+
+        <div class="search-row">
+          <input
+            type="text"
+            id="searchRequestInput"
+            class="form-control mono"
+            placeholder="Filter nomor surat (mis. KSM-2026-0001)"
+          >
+          <button type="button" id="btnSearchApply" class="btn btn-primary btn-sm" data-busy-lock>Cari</button>
+          <button type="button" id="btnResetSearch" class="btn btn-outline btn-sm">Semua</button>
+        </div>
+
+        <div id="visitorRequestList"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAMPILAN 2: PANEL ADMIN / PENGELOLA VENDOR                         -->
+    <!-- ================================================================== -->
+    <section id="adminView" class="hidden">
+      <!-- Form Login Admin -->
+      <div class="card visitor-container" id="adminLoginCard" style="max-width:450px; padding:30px 26px;">
+        <div id="adminMascotSlot"></div>
+        <p class="eyebrow">KONSOL PENGELOLA VENDOR</p>
+        <h2 class="hero-statement" style="font-size:1.45rem;">Masuk Panel Admin</h2>
+        <p class="card-desc" style="margin-bottom:20px;">
+          Pengelola terdaftar di server memiliki hak akses penuh untuk melihat, memproses, mencadangkan, dan memigrasikan data masyarakat.
+        </p>
+
+        <div id="adminLoginFeedback" class="msg-box hidden" role="alert"></div>
+
+        <button type="button" id="btnAdminGoogleLogin" class="btn btn-google btn-block" data-busy-lock>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+            <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.615 24 12.255 24z"/>
+            <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"/>
+            <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.64 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+          </svg>
+          <span>Masuk Admin dengan Google</span>
+        </button>
+
+        <div class="divider-or">atau email admin</div>
+
+        <form id="adminLoginForm">
+          <div class="form-group">
+            <label class="form-label" for="adminEmailInput">Email Admin</label>
+            <input type="email" id="adminEmailInput" class="form-control" required autocomplete="username" placeholder="admin@kelurahan-simulasi.id">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="adminPasswordInput">Kata Sandi</label>
+            <input type="password" id="adminPasswordInput" class="form-control" required autocomplete="current-password" placeholder="Masukkan kata sandi">
+          </div>
+          <button type="submit" id="btnAdminLogin" class="btn btn-primary btn-block" data-busy-lock>
+            Masuk dengan Email
+          </button>
+        </form>
+      </div>
+
+      <!-- Dashboard Admin -->
+      <div id="adminDashboardWrap" class="hidden">
+        <div class="admin-bar">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="badge badge-neutral"><span class="status-dot dot-success"></span><span id="adminIdentityText" class="mono"></span></span>
+          </div>
+          <div class="btn-row">
+            <button type="button" id="btnAdminRefresh" class="btn btn-outline btn-sm" data-busy-lock>Segarkan</button>
+            <button type="button" id="btnAdminLogout" class="btn btn-ghost btn-sm">Keluar</button>
+          </div>
+        </div>
+
+        <div id="adminFeedback" class="msg-box hidden" role="status"></div>
+
+        <!-- Ringkasan KPI -->
+        <div class="kpi-grid" id="adminKpiGrid"></div>
+
+        <!-- Sub-Navigasi 4 Tab -->
+        <div class="admin-subnav" role="tablist">
+          <button type="button" class="admin-tab active" data-admin-tab="ops" id="tabAdminOps">Loket &amp; Data</button>
+          <button type="button" class="admin-tab" data-admin-tab="backup" id="tabAdminBackup">Backup Data</button>
+          <button type="button" class="admin-tab" data-admin-tab="migration" id="tabAdminMig">Migrasi A &rarr; B</button>
+          <button type="button" class="admin-tab" data-admin-tab="audit" id="tabAdminAudit">Audit &amp; Pengaturan</button>
+        </div>
+
+        <!-- TAB 1: LOKET & DATA -->
+        <div id="adminPaneOps">
+          <div class="card">
+            <div class="card-header" style="margin-bottom:0; align-items:center;">
+              <div>
+                <p class="eyebrow">KENDALI LOKET</p>
+                <h2 class="card-title">Penerimaan Pengajuan Masyarakat</h2>
+                <p class="card-desc">Buka atau tutup sementara penerimaan baru (cek status warga tetap berjalan).</p>
+              </div>
+              <div class="btn-row">
+                <button type="button" id="btnOpenIntake" class="btn btn-primary btn-sm" data-busy-lock>Buka Pengajuan Baru</button>
+                <button type="button" id="btnPauseIntake" class="btn btn-outline btn-sm" data-busy-lock>Tutup Pengajuan Baru</button>
+                <button type="button" id="btnJumpMigration" class="btn btn-outline btn-sm">Alur Migrasi &rarr;</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="card">
+              <div class="card-header" style="margin-bottom:12px;">
+                <div>
+                  <p class="eyebrow">VENDOR LAMA</p>
+                  <h3 class="card-title">Sistem Vendor A</h3>
+                </div>
+                <div class="btn-row">
+                  <span class="badge badge-vendor-a tabular" id="vendorACountBadge">0 surat</span>
+                  <button type="button" id="btnPurgeVendorA" class="btn btn-outline-danger btn-sm hidden" data-busy-lock>
+                    Hapus Data Vendor Lama (A)
+                  </button>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Nomor / Pemilik</th>
+                      <th>Jenis Surat</th>
+                      <th>Status &amp; Waktu</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="vendorATableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header" style="margin-bottom:12px;">
+                <div>
+                  <p class="eyebrow">VENDOR BARU</p>
+                  <h3 class="card-title">Sistem Vendor B</h3>
+                </div>
+                <span class="badge badge-vendor-b tabular" id="vendorBCountBadge">0 surat</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Nomor / Pemilik</th>
+                      <th>Jenis Surat</th>
+                      <th>Status &amp; Waktu</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="vendorBTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: BACKUP DATA (KELOLA & HAPUS BACKUP) -->
+        <div id="adminPaneBackup" class="hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <p class="eyebrow">CADANGAN SNAPSHOT</p>
+                <h2 class="card-title">Backup Data Sistem Vendor A</h2>
+                <p class="card-desc">Buat salinan cadangan JSON ber-checksum SHA-256 sebelum ekspor CSV, pratinjau, unduh ulang, atau hapus file backup yang sudah tidak diperlukan.</p>
+              </div>
+              <button type="button" id="btnCreateBackupTab" class="btn btn-primary btn-sm" data-busy-lock>
+                + Buat &amp; Unduh Backup Baru
+              </button>
+            </div>
+
+            <div class="table-wrap" style="margin-bottom:16px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID Cadangan &amp; Waktu</th>
+                    <th>Sumber</th>
+                    <th>Jumlah</th>
+                    <th>Checksum SHA-256</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="backupListTableBody"></tbody>
+              </table>
+            </div>
+
+            <div id="backupPreviewTabWrap" class="hidden">
+              <div class="btn-row" style="justify-content:space-between; margin-bottom:8px;">
+                <span class="eyebrow" style="margin:0;" id="backupPreviewTabMeta">PRATINJAU CADANGAN</span>
+                <button type="button" class="btn btn-ghost btn-sm" id="btnCloseBackupPreviewTab">Tutup Pratinjau</button>
+              </div>
+              <pre class="code-preview mono" id="backupPreviewTabPre"></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: MIGRASI A -> B -->
+        <div id="adminPaneMigration" class="hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <p class="eyebrow">ORCHESTRATION &middot; 6 LANGKAH</p>
+                <h2 class="card-title">Migrasi Data Antarvendor (A &rarr; CSV Terbuka &rarr; B)</h2>
+                <p class="card-desc">Pengajuan baru dan perubahan status dijeda di server selama salin-verifikasi; cek status warga tetap dilayani Sistem A.</p>
+              </div>
+            </div>
+
+            <div class="stepper" id="migrationStepper"></div>
+
+            <!-- Baris Aksi Langkah 1–3 -->
+            <div class="btn-row" style="margin-bottom:14px;">
+              <button type="button" id="btnStartMigration" class="btn btn-primary" data-busy-lock>
+                1. Mulai Migrasi (Jeda Server)
+              </button>
+              <button type="button" id="btnCreateBackup" class="btn btn-outline" data-busy-lock>
+                2. Simpan &amp; Unduh Cadangan
+              </button>
+              <button type="button" id="btnToggleBackupPreview" class="btn btn-ghost btn-sm">
+                Pratinjau JSON
+              </button>
+              <button type="button" id="btnExportCsv" class="btn btn-outline" data-busy-lock>
+                3. Ekspor CSV Sistem A
+              </button>
+              <button type="button" id="btnExportJson" class="btn btn-outline" data-busy-lock>
+                3b. Ekspor JSON Terbuka
+              </button>
+            </div>
+
+            <!-- Pratinjau Cadangan di tab Migrasi -->
+            <div id="backupPreviewWrap" class="hidden" style="margin-bottom:14px;">
+              <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:6px;" class="mono" id="backupPreviewMeta"></div>
+              <pre class="code-preview mono" id="backupPreviewPre"></pre>
+            </div>
+
+            <hr class="section-divider">
+
+            <!-- Langkah 4, 5, 6: Dropzone CSV / JSON Tahan File Manager HP -->
+            <p class="eyebrow" style="margin-bottom:10px;">4. IMPOR FILE CSV / JSON MANUAL (LAPTOP / FILE MANAGER HP), VERIFIKASI, &amp; CUTOVER</p>
+            <div class="btn-row" style="align-items:stretch;">
+              <label class="csv-dropzone" id="csvDropzoneLabel" for="csvFileInput">
+                <span class="csv-dropzone-icon">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                </span>
+                <span class="csv-dropzone-text">
+                  <span class="csv-dropzone-title" id="csvFileNameLabel">Pilih file .csv atau .json dari perangkat / File Manager HP</span>
+                  <span class="csv-dropzone-sub" id="csvFileMetaLabel">Mendukung CSV (, / ;) dan JSON terbuka / backup &middot; baca langsung saat dipilih</span>
+                </span>
+                <input type="file" id="csvFileInput" accept=".csv,.json,.txt,text/csv,application/json,text/plain,application/vnd.ms-excel,application/csv,*/*">
+              </label>
+
+              <button type="button" id="btnImportCsv" class="btn btn-outline" data-busy-lock>
+                Impor ke B
+              </button>
+              <button type="button" id="btnVerifyMigration" class="btn btn-outline" data-busy-lock>
+                5. Verifikasi A vs B
+              </button>
+              <button type="button" id="btnCutoverToB" class="btn btn-success" data-busy-lock>
+                6. Alihkan ke Sistem B
+              </button>
+            </div>
+
+            <!-- Panel Pasca-Cutover: Penghapusan Data Vendor Lama (A) -->
+            <div id="postCutoverPurgeBox" class="hidden" style="margin-top:16px; padding:14px 16px; border-radius:var(--radius-md); border:1px solid var(--border-strong); background:var(--surface-subtle); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+              <div>
+                <p class="eyebrow" style="margin-bottom:3px; color:var(--vendor-b-text);">DECOMMISSIONING VENDOR LAMA</p>
+                <div style="font-size:0.9rem; font-weight:500;">Peralihan ke Sistem Vendor B telah selesai.</div>
+                <div style="font-size:0.8rem; color:var(--text-muted);" id="postCutoverPurgeDesc">Anda kini dapat menghapus sisa data pada Vendor Lama (Sistem A) tanpa mengganggu Sistem B.</div>
+              </div>
+              <button type="button" id="btnPurgeVendorAMig" class="btn btn-outline-danger btn-sm" data-busy-lock>
+                Hapus Data Vendor Lama (A)
+              </button>
+            </div>
+
+            <!-- Panel Hasil Rekonsiliasi / Diff Table -->
+            <div id="reconciliationPanel" class="hidden" style="margin-top:18px;"></div>
+
+            <!-- Generator Percobaan Gagal -->
+            <details class="demo-drawer" id="faultyDemoDrawer">
+              <summary>
+                <span>Skenario Percobaan Gagal (Unduh File CSV Uji Demo)</span>
+                <span class="badge badge-neutral">5 Variasi</span>
+              </summary>
+              <div class="demo-drawer-body">
+                <p style="margin:10px 0 10px; font-size:0.81rem; color:var(--text-muted);">
+                  Unduh salah satu file CSV bermasalah berikut, lalu pilih secara manual pada kotak impor di atas untuk membuktikan sistem menahan peralihan.
+                </p>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-outline-danger btn-sm" data-faulty-variant="status_mismatch">1 Status Berubah (Jumlah Sama)</button>
+                  <button type="button" class="btn btn-outline-danger btn-sm" data-faulty-variant="missing_row">1 Nomor Hilang</button>
+                  <button type="button" class="btn btn-outline-danger btn-sm" data-faulty-variant="extra_row">1 Nomor Tambahan</button>
+                  <button type="button" class="btn btn-outline-danger btn-sm" data-faulty-variant="duplicate_row">Nomor Duplikat</button>
+                  <button type="button" class="btn btn-outline-danger btn-sm" data-faulty-variant="corrupt_file">File CSV Rusak</button>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <!-- TAB 4: AUDIT & PENGATURAN -->
+        <div id="adminPaneAudit" class="hidden">
+          <div class="card">
+            <div class="card-header" style="margin-bottom:12px;">
+              <div>
+                <p class="eyebrow">JEJAK AUDIT</p>
+                <h3 class="card-title">Log Aktivitas Server (25 Terakhir)</h3>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Waktu</th>
+                    <th>Peran</th>
+                    <th>Aksi</th>
+                    <th>Rincian</th>
+                  </tr>
+                </thead>
+                <tbody id="auditLogBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="danger-zone">
+            <p class="eyebrow" style="color:var(--danger-text);">ZONA BERBAHAYA</p>
+            <h3 class="card-title" style="color:var(--danger-text); margin-bottom:4px;">Penghentian Akses &amp; Reset Simulasi</h3>
+            <p class="card-desc" style="margin-bottom:16px;">
+              Tindakan ini dipisahkan dari operasional harian untuk mencegah kesalahan klik saat demonstrasi.
+            </p>
+
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding-bottom:16px; border-bottom:1px solid var(--danger-border); margin-bottom:16px;">
+              <div>
+                <div style="font-weight:500; font-size:0.9rem;">Hentikan Seluruh Akses Pengunjung (Pascademo)</div>
+                <div style="font-size:0.81rem; color:var(--text-secondary);">Memblokir pengajuan baru sekaligus pengecekan status melalui RLS server.</div>
+              </div>
+              <button type="button" id="btnShutdownPortal" class="btn btn-danger btn-sm" data-busy-lock>
+                Hentikan Seluruh Akses
+              </button>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px;">
+              <div style="max-width:540px;">
+                <div style="font-weight:500; font-size:0.9rem;">Reset Data Simulasi Fiktif</div>
+                <div style="font-size:0.81rem; color:var(--text-secondary);">Menghapus seluruh data fiktif A, B, cadangan, batch, dan log proyek ini saja serta mengembalikan nomor ke 0001.</div>
+              </div>
+              <div class="btn-row">
+                <input type="text" id="resetConfirmInput" class="form-control mono" style="width:210px; min-height:36px; padding:6px 10px; font-size:0.83rem;" placeholder="Ketik: RESET SIMULASI">
+                <button type="button" id="btnResetSimulation" class="btn btn-outline-danger btn-sm" data-busy-lock>
+                  Reset Simulasi
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAMPILAN 3: ASISTEN LAYANAN (GREEN COMPUTING) & MATRIKS DAMPAK     -->
+    <!-- ================================================================== -->
+    <section id="assistantView" class="hidden">
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-header">
+          <div>
+            <p class="eyebrow">GREEN COMPUTING &middot; MODUL 13 SUBBAB 4</p>
+            <h2 class="card-title">Asisten Informasi Layanan Kelurahan (Rule-Based 0 MB vs AI Besar)</h2>
+            <p class="card-desc">
+              Bandingkan langsung efisiensi arsitektur <strong>Berbasis Aturan (0 MB, &lt;10 ms, tanpa GPU)</strong> dengan <strong>Simulasi AI Besar (~210 MB)</strong> untuk pertanyaan rutin persyaratan KTP, KK, Domisili, SKTM, dan SKU.
+            </p>
+          </div>
+          <div class="segmented-control" role="tablist" aria-label="Mode mesin asisten">
+            <button type="button" class="nav-pill active" id="btnModeRuleBased">Rule-Based (0 MB)</button>
+            <button type="button" class="nav-pill" id="btnModeHeavyAi">Simulasi AI Besar (~210 MB)</button>
+          </div>
+        </div>
+
+        <div id="assistantMetricsStrip" class="btn-row" style="margin-bottom:12px;"></div>
+
+        <div id="assistantHeavyNotice" class="msg-box msg-warn hidden" style="margin-bottom:12px;">
+          <strong>Mode Perbandingan Vendor Lama:</strong> Menunjukkan pemborosan komputasi (jeda inferensi, konsumsi listrik &amp; pendinginan tinggi) ketika model AI berukuran besar dipaksa menjawab pertanyaan administratif rutin yang seharusnya cukup ditangani aturan sederhana.
+        </div>
+
+        <div class="chat-thread" id="assistantChatThread">
+          <div class="chat-msg chat-msg-bot">
+            <div class="chat-avatar">RB</div>
+            <div class="chat-bubble">
+              <div class="chat-body">
+                Halo! Saya <strong>Asisten Informasi Layanan Kelurahan</strong>. Pilih salah satu tombol cepat di bawah atau ketik pertanyaan seputar <strong>Domisili, SKTM, KTP, KK, SKU, Kematian, biaya gratis, atau jam layanan</strong>.
+              </div>
+              <div class="chat-meta">Mode bawaan: Rule-Based (0 MB) &middot; Tanpa GPU &middot; Hemat Energi</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="assistantQuickPrompts" class="btn-row" style="margin:12px 0;"></div>
+
+        <form id="assistantForm" class="search-row" style="margin-bottom:0;">
+          <input
+            type="text"
+            id="assistantInput"
+            class="form-control"
+            autocomplete="off"
+            placeholder="Tanyakan syarat KTP, KK, Domisili, SKTM, SKU, biaya, atau jam buka..."
+          >
+          <button type="submit" id="btnAssistantSend" class="btn btn-primary btn-sm">Kirim</button>
+        </form>
+      </div>
+
+      <!-- Matriks 4 Aspek Dampak Studi Kasus Kelompok 4 -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <p class="eyebrow">STUDI KASUS KELOMPOK 4 &middot; HLM. 9–10</p>
+            <h2 class="card-title">Matriks Dampak: Keberlanjutan Ekologis &amp; Kedaulatan Digital</h2>
+            <p class="card-desc">
+              Ringkasan perbandingan arsitektur Vendor Tertutup + AI Berlebih (Sistem A) terhadap arsitektur Terbuka + Green Computing (Sistem B).
+            </p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Aspek</th>
+                <th>Vendor Lama / Tertutup (Sistem A)</th>
+                <th>Vendor Baru / Terbuka (Sistem B)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Lingkungan</strong><br><small style="color:var(--text-muted);">Green Computing</small></td>
+                <td>Model AI berukuran besar untuk pertanyaan rutin meningkatkan konsumsi listrik, beban memori/GPU, dan kebutuhan pendinginan.</td>
+                <td><strong>Asisten Rule-Based 0 MB</strong> menjawab &lt;10 ms tanpa GPU; sumber daya komputasi tepat guna dan hemat energi.</td>
+              </tr>
+              <tr>
+                <td><strong>Ekonomi</strong><br><small style="color:var(--text-muted);">Biaya Operasional</small></td>
+                <td>Biaya lisensi, server komputasi tinggi, dan biaya perpindahan vendor membengkak tanpa manfaat layanan sebanding.</td>
+                <td>Berjalan ringan tanpa GPU khusus maupun biaya tersembunyi ketika kelurahan perlu berpindah penyedia.</td>
+              </tr>
+              <tr>
+                <td><strong>Kedaulatan Digital</strong><br><small style="color:var(--text-muted);">Kendali Data Publik</small></td>
+                <td>Kendali pemerintah atas pemindahan, pencadangan, dan audit data warga terbatas karena format tertutup.</td>
+                <td>Kendali penuh melalui cadangan JSON ber-checksum SHA-256, isolasi privasi RLS per akun, serta pembersihan data vendor lama pasca-cutover.</td>
+              </tr>
+              <tr>
+                <td><strong>Vendor Lock-in</strong><br><small style="color:var(--text-muted);">Portabilitas &amp; Audit</small></td>
+                <td>Ekspor tertutup menyulitkan perpindahan vendor dan audit integritas sehingga rawan henti layanan.</td>
+                <td>Ekspor/impor standar terbuka (<strong>CSV &amp; JSON</strong>), jeda migrasi tanpa mematikan cek status warga, verifikasi otomatis A vs B, dan pengunci <em>cutover</em>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p style="margin:12px 0 0; font-size:0.78rem; color:var(--text-muted);">
+          Rujukan: <em>Modul 13: Dampak Sosial &amp; Ketahanan Informasi</em>, Subbab 4 (hlm. 9–10); Strubell, Ganesh, &amp; McCallum, &ldquo;Energy and Policy Considerations for Modern Deep Learning Research&rdquo;.
+        </p>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      KELURAHAN SUKA MAJU (SIMULASI FIKTIF) &middot; KELOMPOK 4 &middot;
+      <a href="./offline.html">Cadangan Simulasi Offline (1 Perangkat)</a>
+    </footer>
+  </main>
+
+  <script src="./config.js"></script>
+  <script type="module" src="./assets/js/app.js"></script>
+  <script type="module" src="./assets/js/mascot.js"></script>
+</body>
+</html>
